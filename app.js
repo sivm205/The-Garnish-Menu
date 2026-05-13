@@ -1,4 +1,4 @@
-import { menuSections, pageHighlights, restaurantInfo } from './menu-data.js';
+import { menuSections, restaurantInfo } from './menu-data.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -13,132 +13,139 @@ function renderMenuSections() {
   return menuSections
     .map((section) => {
       const items = section.items
-        .map(
-          (item) => `
-            <article class="menu-item">
-              <div>
-                <h3>${escapeHtml(item.name)}</h3>
-                ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ''}
-              </div>
-              <div class="price">₹ ${escapeHtml(item.price)}</div>
-            </article>
-          `,
-        )
+        .map((item) => {
+          if (item.note) {
+            return `
+              <div class="menu-item has-note">
+                <div class="item-row">
+                  <span class="item-name">${escapeHtml(item.name)}</span>
+                  <span class="item-dots" aria-hidden="true"></span>
+                  <span class="item-price">&#8377;&nbsp;${escapeHtml(item.price)}</span>
+                </div>
+                <span class="item-note">${escapeHtml(item.note)}</span>
+              </div>`;
+          }
+          return `
+            <div class="menu-item">
+              <span class="item-name">${escapeHtml(item.name)}</span>
+              <span class="item-dots" aria-hidden="true"></span>
+              <span class="item-price">&#8377;&nbsp;${escapeHtml(item.price)}</span>
+            </div>`;
+        })
         .join('');
 
       return `
-        <section class="menu-section" id="${section.slug}">
-          <div class="section-heading">
-            <div>
-              <p class="section-label">Menu section</p>
-              <h2>${escapeHtml(section.title)}</h2>
+        <section class="menu-section" id="${escapeHtml(section.slug)}">
+          <div class="section-header">
+            <div class="section-header-left">
+              <div class="section-accent" aria-hidden="true"></div>
+              <div>
+                <p class="section-label">Menu</p>
+                <h2>${escapeHtml(section.title)}</h2>
+              </div>
             </div>
-            <a href="#top">Back to top</a>
+            <a href="#top" class="back-top" aria-label="Back to top">&#8593; Top</a>
           </div>
-          ${section.description ? `<p class="section-description">${escapeHtml(section.description)}</p>` : ''}
-          <div class="menu-list">${items}</div>
-        </section>
-      `;
+          ${section.description ? `<p class="item-note" style="padding:12px 20px 0">${escapeHtml(section.description)}</p>` : ''}
+          <div class="menu-list" role="list">${items}</div>
+        </section>`;
     })
     .join('');
 }
 
 const pageUrl = window.location.href;
 const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(pageUrl)}`;
-const totalItems = menuSections.reduce((count, section) => count + section.items.length, 0);
+const totalItems = menuSections.reduce((sum, s) => sum + s.items.length, 0);
 
 document.title = restaurantInfo.name;
 
 document.getElementById('root').innerHTML = `
-  <div class="page-shell" id="top">
-    <div class="ambient ambient-a"></div>
-    <div class="ambient ambient-b"></div>
+  <div class="page" id="top">
 
-    <header class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">${escapeHtml(restaurantInfo.accent)}</p>
-        <h1>${escapeHtml(restaurantInfo.name)}</h1>
-        <p class="hero-text">${escapeHtml(restaurantInfo.tagline)}</p>
+    <!-- ── Top bar ── -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#top" class="logo" aria-label="The Garnish Menu home">
+          <span class="logo-dot" aria-hidden="true"></span>
+          The Garnish Menu
+        </a>
+        <nav class="topbar-actions" aria-label="Quick contact">
+          <a href="${escapeHtml(restaurantInfo.phoneHref)}" class="tb-btn tb-btn-call">&#128222; Call</a>
+          <a href="${escapeHtml(restaurantInfo.whatsappHref)}" target="_blank" rel="noreferrer" class="tb-btn tb-btn-wa">&#128172; WhatsApp</a>
+        </nav>
+      </div>
+    </header>
 
-        <div class="hero-stats" aria-label="Menu summary">
-          <div><strong>${menuSections.length}</strong><span>Sections</span></div>
-          <div><strong>${totalItems}</strong><span>Dishes</span></div>
-          <div><strong>Mobile</strong><span>First layout</span></div>
+    <!-- ── Hero ── -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-wrap">
+        <div class="hero-content">
+          <p class="hero-badge">&#127807; Pure Vegetarian</p>
+          <h1 class="hero-title" id="hero-title">The&nbsp;Garnish<br>Menu</h1>
+          <p class="hero-sub">
+            Freshly prepared vegetarian cuisine crafted with care.
+            Browse our full menu below or order directly on WhatsApp.
+          </p>
+          <div class="hero-cta">
+            <a href="#menu" class="btn btn-white">Browse Menu</a>
+            <a href="${escapeHtml(restaurantInfo.whatsappHref)}" target="_blank" rel="noreferrer" class="btn btn-ghost">WhatsApp Order</a>
+          </div>
+          <div class="hero-stats" aria-label="Menu highlights">
+            <div class="hero-stat"><strong>${menuSections.length}</strong><span>Categories</span></div>
+            <div class="hero-stat"><strong>${totalItems}+</strong><span>Dishes</span></div>
+            <div class="hero-stat"><strong>100%</strong><span>Vegetarian</span></div>
+          </div>
         </div>
 
-        <div class="hero-actions">
-          <a class="button primary" href="#menu">View menu</a>
-          <a class="button secondary" href="${escapeHtml(restaurantInfo.whatsappHref)}" target="_blank" rel="noreferrer">WhatsApp</a>
-          <a class="button secondary" href="${escapeHtml(restaurantInfo.phoneHref)}">Call</a>
+        <aside class="hero-qr" aria-label="QR code">
+          <img src="${qrCodeUrl}" alt="QR code — scan to open the menu on your phone" width="168" height="168" />
+          <p>Scan to open this menu on your phone</p>
+          <a href="${escapeHtml(restaurantInfo.mapHref)}" target="_blank" rel="noreferrer">&#128205; Get Directions</a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ── Section navigation ── -->
+    <nav class="section-nav" aria-label="Jump to menu section">
+      <div class="section-nav-inner">
+        ${menuSections.map((s) => `<a href="#${escapeHtml(s.slug)}">${escapeHtml(s.title)}</a>`).join('')}
+      </div>
+    </nav>
+
+    <!-- ── Menu ── -->
+    <main id="menu" class="menu-content" aria-label="Full menu">
+
+      <div class="dietary-panel" role="note" aria-label="Dietary information">
+        <p class="dietary-label">Dietary info</p>
+        <div class="dietary-chips">
+          <span>&#127807; Vegetarian</span>
+          <span>&#127807; Vegan-ready options</span>
+          <span>&#129371; Contains dairy</span>
+          <span>&#10067; Ask for allergens</span>
         </div>
       </div>
 
-      <aside class="qr-card">
-        <div class="qr-header">
-          <span class="dot"></span>
-          <span>QR landing page</span>
-        </div>
-        <img alt="QR code to open the menu" src="${qrCodeUrl}" />
-        <p>Scan to open this exact menu URL on a phone.</p>
-        <a href="${escapeHtml(restaurantInfo.mapHref)}" target="_blank" rel="noreferrer">Open location</a>
-      </aside>
-    </header>
-
-    <nav class="section-nav" aria-label="Menu sections">
-      ${menuSections.map((section) => `<a href="#${section.slug}">${escapeHtml(section.title)}</a>`).join('')}
-    </nav>
-
-    <main id="menu" class="content">
-      <section class="feature-panel">
-        <h2>Implementation direction</h2>
-        <div class="feature-grid">
-          ${pageHighlights
-            .map(
-              (item) => `
-                <article>
-                  <span class="feature-mark"></span>
-                  <p>${escapeHtml(item)}</p>
-                </article>
-              `,
-            )
-            .join('')}
-        </div>
-      </section>
-
-      <section class="legend-panel">
-        <div>
-          <h2>Dietary and allergen labels</h2>
-          <p>
-            The current PDF is vegetarian-focused and does not include allergen flags, so the layout includes a clean
-            legend area for future labels like vegan, dairy, gluten, or spice level.
-          </p>
-        </div>
-        <div class="legend-chips">
-          <span>Vegetarian</span>
-          <span>Vegan-ready</span>
-          <span>Contains dairy</span>
-          <span>Ask for allergens</span>
-        </div>
-      </section>
-
       ${renderMenuSections()}
 
-      <section class="contact-panel" id="contact">
-        <div>
-          <p class="section-label">Location and contact</p>
-          <h2>Finish the restaurant details</h2>
-          <p>
-            Replace the placeholder contact fields in the data file with the restaurant phone number, WhatsApp line,
-            and address before launch.
-          </p>
-        </div>
-        <div class="contact-links">
-          <a href="${escapeHtml(restaurantInfo.phoneHref)}">Call</a>
-          <a href="${escapeHtml(restaurantInfo.whatsappHref)}" target="_blank" rel="noreferrer">WhatsApp</a>
-          <a href="${escapeHtml(restaurantInfo.mapHref)}" target="_blank" rel="noreferrer">Map</a>
-        </div>
-        <p class="address">${escapeHtml(restaurantInfo.address)}</p>
-      </section>
     </main>
+
+    <!-- ── Contact / Footer ── -->
+    <footer class="contact-section" id="contact">
+      <div class="contact-inner">
+        <p class="contact-eyebrow">Visit us</p>
+        <h2 class="contact-name">${escapeHtml(restaurantInfo.name)}</h2>
+        <p class="contact-address">${escapeHtml(restaurantInfo.address)}</p>
+        <div class="contact-actions">
+          <a href="${escapeHtml(restaurantInfo.phoneHref)}" class="c-btn c-btn-call">&#128222; Call Us</a>
+          <a href="${escapeHtml(restaurantInfo.whatsappHref)}" target="_blank" rel="noreferrer" class="c-btn c-btn-wa">&#128172; WhatsApp</a>
+          <a href="${escapeHtml(restaurantInfo.mapHref)}" target="_blank" rel="noreferrer" class="c-btn c-btn-map">&#128205; Directions</a>
+        </div>
+        <div class="contact-foot">
+          <span class="contact-copy">&copy; The Garnish Menu. All rights reserved.</span>
+          <a href="#top" class="back-top-btn">&#8593; Back to top</a>
+        </div>
+      </div>
+    </footer>
+
   </div>
 `;
